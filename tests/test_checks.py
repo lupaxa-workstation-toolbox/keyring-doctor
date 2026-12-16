@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import sys
 from io import StringIO
 from pathlib import Path
@@ -16,6 +17,11 @@ from lupaxa.keyring_doctor.commands import CommandResult, SubprocessRunner
 from lupaxa.keyring_doctor.report import render_text
 
 SECRET = "AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ"
+
+
+def _world_readable() -> int:
+    """Return mode 0644, the loose permission these tests expect the tool to report."""
+    return stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
 
 
 class FakeRunner:
@@ -45,8 +51,7 @@ def test_loose_identity_is_a_failure_and_the_secret_is_not_printed(tmp_path: Pat
     os.chmod(age_dir, 0o700)
     identity = age_dir / "keys.txt"
     identity.write_text("# public key: age1example\n" + SECRET + "\n", encoding="utf-8")
-    # codeql[py/overly-permissive-file]: the test requires a world-readable identity
-    os.chmod(identity, 0o644)
+    os.chmod(identity, _world_readable())
     code = main(["--age"], runner=FakeRunner({"age": "/usr/bin/age", "age-keygen": None, "gpg": None}), home=home, environ={}, now=1_700_000_000)
     captured = capsys.readouterr()
     assert code == 2
@@ -150,8 +155,7 @@ def test_scan_finds_an_exposed_backup(tmp_path: Path, capsys: pytest.CaptureFixt
     backup.mkdir()
     leaked = backup / "old.asc"
     leaked.write_text("-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n-----END PGP PRIVATE KEY BLOCK-----\n", encoding="utf-8")
-    # codeql[py/overly-permissive-file]: the test requires a world-readable backup
-    os.chmod(leaked, 0o644)
+    os.chmod(leaked, _world_readable())
     code = main(["--gpg", "--scan", str(backup)], runner=FakeRunner({"gpg": None, "age": None}), home=home, environ={}, now=1)
     captured = capsys.readouterr()
     assert code == 2

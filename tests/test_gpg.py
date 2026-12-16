@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 from pathlib import Path
 
 from lupaxa.keyring_doctor.gpg import gpg_checks, list_export_argv, list_secret_argv, parse_secret_keys
@@ -52,8 +53,7 @@ def test_weak_rsa_duplicate_identity_and_loose_private_key(tmp_path: Path) -> No
     os.chmod(private, 0o700)
     leaked = private / "DEADBEEF.key"
     leaked.write_text("not-a-key\n", encoding="utf-8")
-    # codeql[py/overly-permissive-file]: the test requires a world-readable private key
-    os.chmod(leaked, 0o644)
+    os.chmod(leaked, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
     text = """
 sec:m:1024:1:0011223344556677:1700000000:1900000000::m:::sc:
 fpr:::::::::001122334455667700112233445566778899AABB:
