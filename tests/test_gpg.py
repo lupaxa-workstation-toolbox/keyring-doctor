@@ -52,7 +52,8 @@ def test_weak_rsa_duplicate_identity_and_loose_private_key(tmp_path: Path) -> No
     os.chmod(private, 0o700)
     leaked = private / "DEADBEEF.key"
     leaked.write_text("not-a-key\n", encoding="utf-8")
-    os.chmod(leaked, 0o644)  # codeql[py/overly-permissive-file]: the test requires a world-readable private key
+    # codeql[py/overly-permissive-file]: the test requires a world-readable private key
+    os.chmod(leaked, 0o644)
     text = """
 sec:m:1024:1:0011223344556677:1700000000:1900000000::m:::sc:
 fpr:::::::::001122334455667700112233445566778899AABB:

@@ -45,7 +45,8 @@ def test_loose_identity_is_a_failure_and_the_secret_is_not_printed(tmp_path: Pat
     os.chmod(age_dir, 0o700)
     identity = age_dir / "keys.txt"
     identity.write_text("# public key: age1example\n" + SECRET + "\n", encoding="utf-8")
-    os.chmod(identity, 0o644)  # codeql[py/overly-permissive-file]: the test requires a world-readable identity
+    # codeql[py/overly-permissive-file]: the test requires a world-readable identity
+    os.chmod(identity, 0o644)
     code = main(["--age"], runner=FakeRunner({"age": "/usr/bin/age", "age-keygen": None, "gpg": None}), home=home, environ={}, now=1_700_000_000)
     captured = capsys.readouterr()
     assert code == 2
@@ -149,7 +150,8 @@ def test_scan_finds_an_exposed_backup(tmp_path: Path, capsys: pytest.CaptureFixt
     backup.mkdir()
     leaked = backup / "old.asc"
     leaked.write_text("-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n-----END PGP PRIVATE KEY BLOCK-----\n", encoding="utf-8")
-    os.chmod(leaked, 0o644)  # codeql[py/overly-permissive-file]: the test requires a world-readable backup
+    # codeql[py/overly-permissive-file]: the test requires a world-readable backup
+    os.chmod(leaked, 0o644)
     code = main(["--gpg", "--scan", str(backup)], runner=FakeRunner({"gpg": None, "age": None}), home=home, environ={}, now=1)
     captured = capsys.readouterr()
     assert code == 2
